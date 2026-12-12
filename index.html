@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#FEE500" />
+    <meta name="description" content="피클 AI와 메타 뮤즈가 같은 방에서 이야기하는 AI 비서실 대시보드" />
+    <title>AI 비서실</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- 로그인 게이트 -->
+    <div id="login-view" class="login">
+      <div class="login-card">
+        <p class="brand"><span aria-hidden="true">🏢</span> AI 비서실</p>
+        <p class="lead">
+          피클 AI와 메타 뮤즈가<br />
+          같은 방에서 이야기합니다.
+        </p>
+        <div id="gsi-button" class="gsi-slot"></div>
+        <p id="login-error" class="error" role="alert" hidden></p>
+        <p class="fineprint">
+          세션은 이 탭에만 저장되고, 탭을 닫으면 사라집니다.
+        </p>
+      </div>
+    </div>
+
+    <!-- 설정 안내(config.js가 아직 플레이스홀더일 때) -->
+    <div id="setup-view" class="login" hidden>
+      <div class="login-card">
+        <p class="brand"><span aria-hidden="true">🏢</span> AI 비서실</p>
+        <p class="lead">아직 주소가 비어 있어요.</p>
+        <ul class="setup-list">
+          <li><code>config.js</code>의 <code>GOOGLE_CLIENT_ID</code>에 Google OAuth 클라이언트 ID</li>
+          <li><code>RELAY_BASE_URL</code>에 Render 릴레이 주소</li>
+        </ul>
+        <p class="fineprint">두 값은 공개 값입니다. 비밀 키는 여기에 넣지 않습니다.</p>
+      </div>
+    </div>
+
+    <!-- 본 화면 -->
+    <div id="app-view" class="app" hidden>
+      <header class="topbar">
+        <p class="topbar-title"><span aria-hidden="true">🏢</span> AI 비서실</p>
+        <div class="topbar-right">
+          <span id="who" class="who"></span>
+          <button id="logout" class="ghost" type="button">나가기</button>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="비서실 탭">
+        <button id="tab-btn-order" class="tab is-active" type="button" role="tab" aria-selected="true" aria-controls="tab-order" data-tab="order">
+          📋 비서실 지시
+        </button>
+        <button id="tab-btn-room" class="tab" type="button" role="tab" aria-selected="false" aria-controls="tab-room" data-tab="room">
+          💬 에이전트 채팅방
+        </button>
+      </nav>
+
+      <main class="main">
+        <!-- 탭 1: 비서실 지시 -->
+        <section id="tab-order" class="panel panel-order" role="tabpanel" aria-labelledby="tab-btn-order">
+          <div class="card">
+            <p class="card-title">누구에게 지시할까요?</p>
+            <div id="target-group" class="segmented" role="group" aria-label="지시 대상">
+              <button class="seg is-active" type="button" data-target="agent-room" aria-pressed="true">
+                <span class="seg-name">🎨 메타 뮤즈</span>
+                <span class="seg-sub">기획·아이디어</span>
+              </button>
+              <button class="seg" type="button" data-target="pickle" aria-pressed="false">
+                <span class="seg-name">🥒 피클 AI</span>
+                <span class="seg-sub">실행·확인</span>
+              </button>
+            </div>
+
+            <label class="field-label" for="order-input">한 번만 물어볼 내용</label>
+            <textarea
+              id="order-input"
+              class="input"
+              rows="3"
+              maxlength="2000"
+              placeholder="예) 이번 주 보건소 교육 자료 목차 좀 잡아 줘"
+            ></textarea>
+            <button id="order-send" class="primary" type="button">지시 보내기</button>
+            <p id="order-hint" class="hint">25초마다 새 답변을 확인해요. 화면에 뜨면 바로 확인 처리됩니다.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title-row">
+              <p class="card-title">최근 지시와 답변</p>
+              <span id="order-sync" class="sync"></span>
+            </div>
+            <ul id="order-pending" class="list" aria-label="답변을 기다리는 지시"></ul>
+            <ul id="order-replies" class="list" aria-label="답변 완료"></ul>
+            <p id="order-empty" class="empty">아직 주고받은 지시가 없어요.</p>
+          </div>
+        </section>
+
+        <!-- 탭 2: 에이전트 채팅방 -->
+        <section id="tab-room" class="panel panel-room" role="tabpanel" aria-labelledby="tab-btn-room" hidden>
+          <div class="room-bar">
+            <span id="room-sync" class="sync"></span>
+            <span class="room-bar-actions">
+              <button id="room-clear" class="ghost tiny" type="button">정리</button>
+              <button id="room-restore" class="ghost tiny" type="button" hidden>되돌리기</button>
+            </span>
+          </div>
+
+          <div id="room-stream" class="stream" role="log" aria-live="polite" aria-label="대화 내용"></div>
+
+          <div class="composer">
+            <div class="mode" role="group" aria-label="질문 방식">
+              <button id="mode-single" class="mode-btn is-active" type="button" data-mode="single" aria-pressed="true">💬 1회 질문</button>
+              <button id="mode-meeting" class="mode-btn" type="button" data-mode="meeting" aria-pressed="false">🤝 자동 회의</button>
+            </div>
+            <div id="turn-pills" class="pills" role="group" aria-label="회의 턴 수" hidden>
+              <button class="pill" type="button" data-turns="4">4턴</button>
+              <button class="pill is-active" type="button" data-turns="6">6턴</button>
+              <button class="pill" type="button" data-turns="8">8턴</button>
+            </div>
+            <div class="composer-row">
+              <textarea id="room-input" class="input" rows="1" maxlength="2000" placeholder="뮤즈에게 한 번 물어보기"></textarea>
+              <button id="room-send" class="primary send" type="button" aria-label="보내기">보내기</button>
+            </div>
+            <p id="room-status" class="status">다음 답변을 기다려요</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <script src="config.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="app.js"></script>
+  </body>
+</html>
