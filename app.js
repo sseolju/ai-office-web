@@ -135,28 +135,50 @@
       init.body = JSON.stringify(options.body);
     }
 
-    return fetch(url, init).then(function (response) {
-      if (response.status === 401) {
-        logout("세션이 만료됐어요. 다시 로그인해 주세요.");
-        throw new Error("unauthorized");
-      }
-      return response
-        .json()
-        .catch(function () {
-          return null;
-        })
-        .then(function (data) {
-          if (response.status === 429) {
-            var retry = response.headers.get("Retry-After") || "잠시";
-            throw new Error("요청이 너무 많아요. " + retry + "초 뒤에 다시 시도할게요.");
-          }
-          if (!response.ok || !data || data.ok === false) {
-            var detail = (data && (data.error || data.detail)) || response.status;
-            throw new Error("릴레이 오류: " + detail);
-          }
-          return data;
-        });
-    });
+    // Render Free는 15분 미사용 시 잠들어 첫 응답이 늦다. 45초에서 끊고 안내한다.
+    var timer = null;
+    if (typeof AbortController === "function") {
+      var controller = new AbortController();
+      init.signal = controller.signal;
+      timer = setTimeout(function () {
+        controller.abort();
+      }, 45000);
+    }
+    var done = function () {
+      if (timer) clearTimeout(timer);
+    };
+
+    return fetch(url, init)
+      .catch(function (error) {
+        done();
+        if (error && error.name === "AbortError") {
+          throw new Error("릴레이가 응답하지 않아요. 무료 서버가 잠들었을 수 있어요 — 30초쯤 뒤 다시 시도해 주세요.");
+        }
+        throw new Error("릴레이에 연결하지 못했어요: " + (error && error.message ? error.message : error));
+      })
+      .then(function (response) {
+        done();
+        if (response.status === 401) {
+          logout("세션이 만료됐어요. 다시 로그인해 주세요.");
+          throw new Error("unauthorized");
+        }
+        return response
+          .json()
+          .catch(function () {
+            return null;
+          })
+          .then(function (data) {
+            if (response.status === 429) {
+              var retry = response.headers.get("Retry-After") || "잠시";
+              throw new Error("요청이 너무 많아요. " + retry + "초 뒤에 다시 시도할게요.");
+            }
+            if (!response.ok || !data || data.ok === false) {
+              var detail = (data && (data.error || data.detail)) || response.status;
+              throw new Error("릴레이 오류: " + detail);
+            }
+            return data;
+          });
+      });
   }
 
   /* -------------------------------------------------------------- 로그인 */
