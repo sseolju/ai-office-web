@@ -438,7 +438,7 @@
       head.appendChild(el("span", "chip waiting", "답변 대기"));
       head.appendChild(el("span", "item-time", formatTime(item.created_at)));
       li.appendChild(head);
-      li.appendChild(el("p", "item-q", stripHeader(item.message)));
+      li.appendChild(el("p", "item-q", displayText(item)));
       pendingList.appendChild(li);
     });
 
@@ -450,7 +450,7 @@
       if (chip) head.appendChild(chip);
       head.appendChild(el("span", "item-time", formatTime(item.replied_at || item.created_at)));
       li.appendChild(head);
-      li.appendChild(el("p", "item-q", stripHeader(item.message)));
+      li.appendChild(el("p", "item-q", displayText(item)));
       li.appendChild(el("p", "item-a", item.reply || ""));
       repliesList.appendChild(li);
     });
@@ -527,6 +527,12 @@
     return String(text || "")
       .replace(/^\[자동 회의\s*\d+\s*\/\s*\d+\]\s*(?:주제\s*[:：]\s*)?/, "")
       .trim();
+  }
+
+  function displayText(item) {
+    if (!item) return "";
+    if (item.meeting_id && item.topic) return item.topic;
+    return stripHeader(item.message);
   }
 
   function syncFeed() {
@@ -609,7 +615,7 @@
   }
 
   function questionRow(item, meeting) {
-    var text = meeting ? stripHeader(item.message) : item.message;
+    var text = meeting ? displayText(item) : item.message;
     var extras = [];
     if (meeting) extras.push(el("span", "turn-badge", "회의 1/" + item.max_turns));
     extras.push(el("span", null, "→ " + targetLabel(item)));
