@@ -381,8 +381,9 @@
   }
 
   function ackVisible() {
+    var shownReplies = state.replies.slice(0, 8);
     var fresh = state.pending
-      .concat(state.replies)
+      .concat(shownReplies)
       .filter(function (item) {
         return item && item.id && !state.acked.has(item.id);
       })
